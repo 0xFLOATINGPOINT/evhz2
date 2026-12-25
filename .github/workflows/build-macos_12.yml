@@ -1,35 +1,87 @@
 
-name: Build evhz2 for Monterey Intel
+name: Build evhz2 for Intel Mac
 
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
+    name: Build Monterey-compatible Intel binary
     runs-on: macos-15-intel
 
     env:
       MACOSX_DEPLOYMENT_TARGET: "12.0"
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout source
+        uses: actions/checkout@v5
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin
 
-      - name: Build Intel binary
+      - name: Show build environment
         run: |
-          rustup target add x86_64-apple-darwin
-          cargo build --release --target x86_64-apple-darwin
+          echo "macOS version:"
+          sw_vers
+          echo "Architecture:"
+          uname -m
+          echo "Rust version:"
+          rustc --version
+          cargo --version
+          echo "Deployment target:"
+          echo "$MACOSX_DEPLOYMENT_TARGET"
 
-      - name: Package
+      - name: Build evhz2
         run: |
+          cargo build \
+            --release \
+            --target x86_64-apple-darwin \
+            --verbose
+
+      - name: Locate and package executable
+        shell: bash
+        run: |
+          set -e
+
+          echo "Available release binaries:"
+          find target/x86_64-apple-darwin/release \
+            -maxdepth 1 -type f -perm -111 -print
+
           mkdir -p dist
-          cp target/x86_64-apple-darwin/release/evhz dist/evhz2
-          tar -czf dist/evhz2-monterey-intel.tar.gz -C dist evhz2
 
-      - uses: actions/upload-artifact@v4
+          BINARY="target/x86_64-apple-darwin/release/evhz2"
+
+          if [ ! -f "$BINARY" ]; then
+            BINARY="target/x86_64-apple-darwin/release/evhz"
+          fi
+
+          if [ ! -f "$BINARY" ]; then
+            echo "Could not locate evhz2 executable."
+            echo "Check Cargo.toml for the actual binary name."
+            exit 1
+          fi
+
+          cp "$BINARY" dist/evhz2
+          chmod +x dist/evhz2
+
+          tar -czf dist/evhz2-macos-12-intel.tar.gz \
+            -C dist evhz2
+
+      - name: Inspect binary compatibility
+        run: |
+          file dist/evhz2
+          otool -l dist/evhz2 | grep -A 4 \
+            -E 'LC_BUILD_VERSION|LC_VERSION_MIN_MACOSX' || true
+
+      - name: Upload macOS Intel executable
+        uses: actions/upload-artifact@v6
         with:
           name: evhz2-macos-12-intel
-          path: dist/evhz2-monterey-intel.tar.gz
+          path: dist/evhz2-macos-12-intel.tar.gz
+          if-no-files-found: error
           retention-days: 30
