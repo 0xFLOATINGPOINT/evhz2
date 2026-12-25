@@ -220,7 +220,15 @@ mod platform {
 #[cfg(target_os = "macos")]
 mod platform {
     use super::*;
-    use core_graphics::event::{CGEvent, CGEventTap, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement, CGEventType};
+    use core_graphics::event::{
+    CGEvent,
+    CGEventTap,
+    CGEventTapLocation,
+    CGEventTapOptions,
+    CGEventTapPlacement,
+    CGEventTapProxy,
+    CGEventType,
+};
     use core_foundation::runloop::{kCFRunLoopCommonModes, CFRunLoop};
     use std::sync::Mutex;
 
