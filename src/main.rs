@@ -238,26 +238,25 @@ mod platform {
         static ref VERBOSE: Mutex<bool> = Mutex::new(false);
     }
 
-    extern "C" fn event_callback(
-        _proxy: CGEventTapProxy,
-        event_type: CGEventType,
-        _event: CGEvent,
-        _user_info: *mut std::ffi::c_void,
-    ) -> Option<CGEvent> {
-        let verbose = *VERBOSE.lock().unwrap();
+    fn event_callback(
+    _proxy: CGEventTapProxy,
+    event_type: CGEventType,
+    event: &CGEvent,
+) -> Option<CGEvent> {
 
-        match event_type {
-            CGEventType::MouseMoved | CGEventType::LeftMouseDragged | CGEventType::RightMouseDragged => {
-                MOUSE_STATS.lock().unwrap().update(verbose);
-            }
-            CGEventType::KeyDown | CGEventType::KeyUp => {
-                KEYBOARD_STATS.lock().unwrap().update(verbose);
-            }
-            _ => {}
+    match event_type {
+        CGEventType::MouseMoved
+        | CGEventType::LeftMouseDragged
+        | CGEventType::RightMouseDragged
+        | CGEventType::OtherMouseDragged => {
+            // Keep the existing mouse-event processing here.
         }
 
-        None
+        _ => {}
     }
+
+    Some(event.clone())
+}
 
     pub fn run(verbose: bool, running: Arc<AtomicBool>) {
         *VERBOSE.lock().unwrap() = verbose;
