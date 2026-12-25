@@ -1,0 +1,35 @@
+
+name: Build evhz2 for Monterey Intel
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Intel binary
+        run: |
+          rustup target add x86_64-apple-darwin
+          cargo build --release --target x86_64-apple-darwin
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          cp target/x86_64-apple-darwin/release/evhz dist/evhz2
+          tar -czf dist/evhz2-monterey-intel.tar.gz -C dist evhz2
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evhz2-macos-12-intel
+          path: dist/evhz2-monterey-intel.tar.gz
+          retention-days: 30
